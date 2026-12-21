@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WaniKani dashboard</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23d4007a%22/%3E%3Ctext x=%2216%22 y=%2224%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22white%22%3E%E5%AD%97%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600&family=Figtree:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-row">
+        <h1>WaniKani dashboard</h1>
+        <nav class="views" aria-label="Views">
+          <button type="button" data-view="coverage" aria-pressed="true">Text coverage</button>
+          <button type="button" data-view="progress" aria-pressed="false">Progress</button>
+          <button type="button" data-view="planner" aria-pressed="false">Planner</button>
+          <button type="button" data-view="history" aria-pressed="false">History</button>
+          <button type="button" data-view="kanji" aria-pressed="false">Kanji</button>
+          <button type="button" data-view="explorer" aria-pressed="false">Explorer</button>
+        </nav>
+        <div class="spacer"></div>
+        <span id="user-chip" class="chip" hidden></span>
+        <button id="open-settings" class="btn ghost" type="button">Settings</button>
+      </div>
+    </header>
+
+    <div id="status" class="status wrap" role="status" aria-live="polite"></div>
+
+    <main class="wrap" id="view-coverage">
+      <p class="sub-lead">How much of real Japanese you can read with your WaniKani kanji.</p>
+      <section class="panel source" aria-label="Choose a text">
+        <div class="tabs" role="tablist">
+          <button role="tab" data-src="builtin" aria-selected="true">Samples</button>
+          <button role="tab" data-src="aozora">Aozora Bunko</button>
+          <button role="tab" data-src="wikipedia">Wikipedia</button>
+          <button role="tab" data-src="wikinews">Wikinews</button>
+          <button role="tab" data-src="books">Books</button>
+          <button role="tab" data-src="lyrics">Lyrics</button>
+          <button role="tab" data-src="paste">Paste your own</button>
+        </div>
+
+        <div class="src-pane" data-pane="builtin">
+          <label>Sample <select id="builtin-select"></select></label>
+          <span class="hint">Short public-domain excerpts bundled with the app, so they work offline.</span>
+        </div>
+
+        <div class="src-pane" data-pane="aozora" hidden>
+          <label>Work <select id="aozora-select"></select></label>
+          <label>Passage
+            <select id="aozora-span">
+              <option value="open">Opening (~3,000 chars)</option>
+              <option value="random">Random passage (~3,000 chars)</option>
+              <option value="all">Whole work</option>
+            </select>
+          </label>
+          <button id="aozora-load" class="btn" type="button">Load</button>
+          <span class="hint">Public-domain literature from 青空文庫.</span>
+        </div>
+
+        <div class="src-pane" data-pane="wikipedia" hidden>
+          <button id="wiki-random" class="btn" type="button">Random article</button>
+          <form id="wiki-form" class="inline">
+            <input id="wiki-title" type="text" placeholder="Article title, e.g. 東京 or 猫" aria-label="Wikipedia article title" />
+            <button class="btn ghost" type="submit">Load article</button>
+          </form>
+        </div>
+
+        <div class="src-pane" data-pane="wikinews" hidden>
+          <button id="news-random" class="btn" type="button">Random news article</button>
+          <span class="hint">News writing from 日本語版ウィキニュース.</span>
+        </div>
+
+        <div class="src-pane books" data-pane="books" hidden>
+          <div class="bk-row">
+            <label class="btn file-btn">Import EPUB or TXT<input id="bk-file" type="file" accept=".epub,.txt,application/epub+zip,text/plain" multiple hidden /></label>
+            <select id="bk-select" aria-label="Book"></select>
+            <button id="bk-continue" class="btn" type="button">Continue</button>
+            <button id="bk-prev" class="btn ghost" type="button">‹ Previous</button>
+            <button id="bk-next" class="btn ghost" type="button">Next ›</button>
+            <button id="bk-delete" class="btn ghost" type="button">Remove</button>
+          </div>
+          <div id="bk-chapters" class="bk-chapters"></div>
+        </div>
+
+        <div class="src-pane paste" data-pane="lyrics" hidden>
+          <input id="ly-title" type="text" placeholder="Song title (optional)" aria-label="Song title" />
+          <textarea id="ly-text" rows="8" placeholder="歌詞を一行ずつ貼り付けてください…"></textarea>
+          <button id="ly-go" class="btn" type="button">Analyze lyrics</button>
+          <span class="hint">Paste lyrics you have, one line per line. Nothing is fetched; you get line-by-line coverage under the text.</span>
+        </div>
+
+        <div class="src-pane paste" data-pane="paste" hidden>
+          <textarea id="paste-text" rows="6" placeholder="日本語の文章をここに貼り付けてください…"></textarea>
+          <button id="paste-go" class="btn" type="button">Analyze text</button>
+        </div>
+      </section>
+
+      <section class="panel scenario" aria-label="What if">
+        <div class="whatif-row">
+          <label class="switch"><input id="whatif-on" type="checkbox" /> <span>What if I were level</span></label>
+          <input id="whatif-level" type="range" min="1" max="60" value="10" aria-label="What-if level" />
+          <output id="whatif-out" class="lvl-out">10</output>
+          <span id="whatif-note" class="hint"></span>
+        </div>
+      </section>
+
+      <details id="ext" class="panel ext-panel"></details>
+
+      <section id="headline" class="headline" aria-live="polite"></section>
+
+      <section class="grid">
+        <div class="panel text-panel">
+          <div class="text-head">
+            <div>
+              <h2 id="text-title">No text yet</h2>
+              <a id="text-link" class="src-link" target="_blank" rel="noopener" hidden>source</a>
+            </div>
+            <div class="layer-toggles">
+              <label class="switch small"><input id="show-words" type="checkbox" checked /> <span>Vocabulary layer</span></label>
+              <label class="switch small"><input id="kana-known" type="checkbox" /> <span>Color kana as known</span></label>
+              <label class="switch small"><input id="show-grammar" type="checkbox" /> <span>Grammar layer</span></label>
+            </div>
+          </div>
+          <div id="legend" class="legend"></div>
+          <div id="legend-words" class="legend legend-words"></div>
+          <div id="legend-grammar" class="legend legend-grammar"></div>
+          <div id="text-view" class="text-view" lang="ja"></div>
+          <p id="text-trunc" class="hint" hidden></p>
+        </div>
+
+        <aside class="side">
+          <div class="panel">
+            <h3>Coverage by WaniKani level</h3>
+            <p class="hint">Share of the text's kanji you'd know at each level. Click a bar to try that level.</p>
+            <div id="curve" class="curve"></div>
+            <div class="curve-axis"><span>1</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>60</span></div>
+          </div>
+          <div class="panel">
+            <h3>Kanji to learn next</h3>
+            <p class="hint">Unknown kanji in this text, most frequent first.</p>
+            <div id="unknown" class="unknown"></div>
+          </div>
+          <div class="panel">
+            <h3>Words to learn next</h3>
+            <p class="hint">WaniKani vocabulary in this text you don't know yet, most frequent first. <span class="ready-tag">kanji known</span> marks words whose kanji you already know.</p>
+            <div id="words-next" class="words-next"></div>
+          </div>
+        </aside>
+      </section>
+
+      <section id="lines-panel" class="panel lines-panel" hidden>
+        <h3>Line by line</h3>
+        <div id="lines"></div>
+      </section>
+    </main>
+
+    <main class="wrap progress" id="view-progress" hidden>
+      <nav class="jump" aria-label="Sections">
+        <a href="#sec-hm">SRS heatmap</a><a href="#sec-ra">Review analytics</a><a href="#sec-lc">Leeches &amp; look-alikes</a><a href="#sec-fq">Kanji frequency</a>
+      </nav>
+      <section id="sec-hm" class="panel">
+        <h2>SRS heatmap</h2>
+        <p class="hint">Every WaniKani radical, kanji and vocabulary item, one tile each, grouped by level. The bar under each level number shows how many of its kanji are at Guru or above. Hover a tile for details.</p>
+        <div id="hm"><p class="hint">Load your WaniKani data to see this.</p></div>
+      </section>
+      <section id="sec-ra">
+        <h2 class="sec-h">Review analytics</h2>
+        <div id="ra"><p class="hint">Load your WaniKani data to see this.</p></div>
+      </section>
+      <section id="sec-lc">
+        <h2 class="sec-h">Leeches and look-alikes</h2>
+        <p class="hint">Where misses pile up, and which visually similar kanji you may be mixing up. Analysis only.</p>
+        <div id="lc"><p class="hint">Load your WaniKani data to see this.</p></div>
+      </section>
+      <section id="sec-fq">
+        <h2 class="sec-h">Kanji frequency map</h2>
+        <p class="hint">Where your kanji fall in how often kanji appear in real Japanese, ranked over three large corpora.</p>
+        <div id="fq"><p class="hint">Load your WaniKani data to see this.</p></div>
+      </section>
+    </main>
+
+    <main class="wrap progress" id="view-planner" hidden>
+      <nav class="jump" aria-label="Sections">
+        <a href="#sec-pl-up">Level-up planner</a><a href="#sec-pl-goals">Level history &amp; goals</a><a href="#sec-pl-fc">Review forecast</a><a href="#sec-pl-sim">Workload simulator</a>
+      </nav>
+      <section id="sec-pl-up"><h2 class="sec-h">Level-up planner</h2><div id="pl-levelup"><p class="hint">Load your WaniKani data to see this.</p></div></section>
+      <section id="sec-pl-goals"><h2 class="sec-h">Level history and goal dates</h2><div id="pl-goals"></div></section>
+      <section id="sec-pl-fc"><h2 class="sec-h">Review forecast</h2><p class="hint">Reviews coming due from your current assignments.</p><div id="pl-forecast"></div></section>
+      <section id="sec-pl-sim"><h2 class="sec-h">Workload simulator</h2><p class="hint">What your queue, Apprentice count and level-ups would look like at a given lesson pace and accuracy.</p><div id="pl-sim"></div></section>
+    </main>
+
+    <main class="wrap progress" id="view-history" hidden></main>
+    <main class="wrap progress" id="view-kanji" hidden></main>
+    <main class="wrap progress" id="view-explorer" hidden></main>
+
+    <div id="tip" class="tip" role="tooltip" hidden></div>
+
+    <dialog id="settings">
+      <form method="dialog" id="settings-form">
+        <h2>Settings</h2>
+        <label class="field">WaniKani API token (v2)
+          <div class="inline">
+            <input id="api-key" type="password" autocomplete="off" spellcheck="false" />
+            <button id="toggle-key" class="btn ghost" type="button">Show</button>
+          </div>
+          <span class="hint">Read-only token from WaniKani → Settings → API Tokens. Stored only in this browser.</span>
+        </label>
+        <label class="field">Count a kanji as known from
+          <select id="threshold">
+            <option value="apprentice">Apprentice I (any started kanji)</option>
+            <option value="guru" selected>Guru (passed)</option>
+            <option value="master">Master</option>
+            <option value="enlightened">Enlightened</option>
+            <option value="burned">Burned</option>
+          </select>
+        </label>
+        <div class="dialog-actions">
+          <button id="clear-cache" class="btn ghost" type="button">Clear cached data</button>
+          <span class="spacer"></span>
+          <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
+          <button id="save-settings" value="save" class="btn">Save and reload data</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
