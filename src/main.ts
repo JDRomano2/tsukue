@@ -7,6 +7,7 @@ import { getThreshold, getToken, getUi, setThreshold, setToken, setUi, type UiSt
 import { cachedMorphemes, tokenize, tokenizerError, tokenizerState } from './morph';
 import { SRS_NAMES, THRESHOLD_STAGE, type KnownThreshold } from './types';
 import { buildItems } from './progress';
+import { grantedLevel, levelLimit, levelTicks, limitToSubscription, setLevelLimit, TOP_LEVEL, wkName } from './subscription';
 import { VIEW_IDS, type ViewCtx, type ViewId } from './context';
 import { recordSnapshot } from './snapshots';
 import { analyzeGrammar, grammarIndex, type GrammarSpan } from './grammar';
@@ -27,8 +28,9 @@ const STATUS_LABEL: Record<KanjiStatus, string> = {
   whatif: 'Known by what-if level',
   learning: 'In progress',
   later: 'Not learned yet',
-  outside: 'Not in WaniKani',
+  outside: '', // see statusLabel
 };
+const statusLabel = (s: KanjiStatus) => (s === 'outside' ? `Not in ${wkName()}` : STATUS_LABEL[s]);
 
 // ---------- state ----------
 const saved = getUi();
@@ -85,24 +87,28 @@ async function loadData(force = false) {
     return;
   }
   try {
-    const data = await loadWkData(token, (m) => status(m), force);
+    const all = await loadWkData(token, (m) => status(m), force);
+    // Free accounts see only the levels WaniKani gives them.
+    const data = limitToSubscription(all);
+    setLevelLimit(grantedLevel(all));
     knowledge = buildKnowledge(data);
     knowledge.ext = currentExt();
     externalRefresh();
     const items = buildItems(data);
     ctx = { data, items, itemById: new Map(items.map((i) => [i.id, i])), knownStage: THRESHOLD_STAGE[threshold], userLevel: data.user.level, snapshots: [] };
-    ctx.snapshots = await recordSnapshot(data.user.username, items, data.user.level).catch(() => []);
+    ctx.snapshots = await recordSnapshot(data.user.username, data === all ? items : buildItems(all), data.user.level).catch(() => []);
     VIEW_IDS.forEach((v) => stale.add(v));
     const chip = $('user-chip');
     chip.textContent = `${data.user.username} · Level ${data.user.level}`;
     chip.hidden = false;
     const slider = $<HTMLInputElement>('whatif-level');
-    slider.max = String(Math.min(knowledge.maxLevel, 60));
-    if (ui.whatIfLevel == null) ui.whatIfLevel = Math.min(data.user.level + 5, 60);
+    slider.max = String(levelLimit());
+    ui.whatIfLevel = Math.min(ui.whatIfLevel ?? data.user.level + 5, levelLimit());
+    $('curve-axis').innerHTML = levelTicks().map((l) => `<span>${l}</span>`).join('');
     slider.value = String(ui.whatIfLevel);
     status('', 'none');
-    if (data.user.maxLevelGranted < 60) {
-      status(`Your subscription unlocks levels up to ${data.user.maxLevelGranted}; what-if levels above that use WaniKani's published level lists.`, 'info');
+    if (levelLimit() < TOP_LEVEL) {
+      status(`Your WaniKani account includes levels 1–${levelLimit()}, so Tsukue shows items from those levels only. With a WaniKani subscription it shows all ${TOP_LEVEL}.`, 'info');
     }
     refresh();
     refreshProgress();
@@ -284,7 +290,7 @@ function renderLegend() {
   const order: KanjiStatus[] = ui.whatIfOn ? ['known', 'whatif', 'learning', 'later', 'outside'] : ['known', 'learning', 'later', 'outside'];
   const counts = analysis?.statusCounts;
   $('legend').innerHTML = order
-    .map((s) => `<span class="lg"><b class="k-${s}">字</b>${STATUS_LABEL[s]}${counts ? ` <i>${counts[s].toLocaleString()}</i>` : ''}</span>`)
+    .map((s) => `<span class="lg"><b class="k-${s}">字</b>${statusLabel(s)}${counts ? ` <i>${counts[s].toLocaleString()}</i>` : ''}</span>`)
     .join('');
 }
 
@@ -335,7 +341,7 @@ function renderHeadline(a: Analysis) {
   $('headline').innerHTML = `<p class="lead">${lead}</p>
   <div class="stats">
     ${stat('Kanji, every occurrence', c.kanjiKnown, c.kanjiTokens, wi ? s.kanjiKnown : null, `${c.kanjiKnown.toLocaleString()} of ${c.kanjiTokens.toLocaleString()}`)}
-    ${stat(`Words with kanji you know${approx}`, c.wordKnown, c.wordTokens, wi ? s.wordKnown : null, `${c.wordKnown.toLocaleString()} of ${c.wordTokens.toLocaleString()} · ${c.wordInWk.toLocaleString()} taught on WaniKani`)}
+    ${stat(`Words with kanji you know${approx}`, c.wordKnown, c.wordTokens, wi ? s.wordKnown : null, `${c.wordKnown.toLocaleString()} of ${c.wordTokens.toLocaleString()} · ${c.wordInWk.toLocaleString()} taught on ${wkName()}`)}
     ${stat('Distinct kanji', c.uniqueKnown, c.uniqueKanji, wi ? s.uniqueKnown : null, `${c.uniqueKnown} of ${c.uniqueKanji}`)}
     ${stat('Readable characters', c.charsReadable, c.chars, wi ? s.charsReadable : null, 'kana plus known kanji')}
   </div>`;
@@ -413,7 +419,7 @@ function renderUnknown(a: Analysis) {
       )
       .join('') +
     (a.unknown.length > list.length ? `<p class="hint">…and ${a.unknown.length - list.length} more.</p>` : '') +
-    (outside ? `<p class="hint">${outside} distinct kanji here are not taught on WaniKani.</p>` : '');
+    (outside ? `<p class="hint">${outside} distinct kanji here are not on ${wkName()}.</p>` : '');
 }
 
 function renderWordsNext(a: Analysis) {
@@ -488,12 +494,12 @@ function kanjiTipHtml(char: string, e: KanjiEntry | undefined, st: KanjiStatus):
     ? `<b>${esc(e.meanings.slice(0, 3).join(', '))}</b><div class="tip-sub" lang="ja">${esc(e.readings.slice(0, 4).join('、'))}</div>`
     : dict
       ? `<b>${esc(dict.replaceAll('; ', ', '))}</b><div class="tip-sub">Dictionary meaning (KANJIDIC2)</div>`
-      : '<b>Not on WaniKani</b>';
+      : `<b>Not on ${wkName()}</b>`;
   return `
     <div class="tip-head"><span class="tip-char k-${st}" lang="ja">${esc(char)}</span><div>${head}</div></div>
-    <div class="tip-row">${e ? `Level ${e.level} · ${e.srsStage == null ? 'Locked' : esc(SRS_NAMES[e.srsStage] ?? '')}` : 'Not taught on WaniKani'}</div>
+    <div class="tip-row">${e ? `Level ${e.level} · ${e.srsStage == null ? 'Locked' : esc(SRS_NAMES[e.srsStage] ?? '')}` : `Not taught on ${wkName()}`}</div>
     ${meta && kanjiFacts(meta) ? `<div class="tip-sub">${kanjiFacts(meta)}</div>` : ''}
-    <div class="tip-row">${STATUS_LABEL[st]}</div>`;
+    <div class="tip-row">${statusLabel(st)}</div>`;
 }
 
 function showTip(target: HTMLElement) {

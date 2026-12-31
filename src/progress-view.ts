@@ -30,6 +30,7 @@ import {
   type GroupAcc,
 } from './progress';
 import { snapshotDeltas } from './snapshots';
+import { levelLimit, notWkShort, wkName } from './subscription';
 import { kanjiFacts, kanjiMeaning, kanjiMeta } from './kanji-grids';
 import { renderLeeches } from './leech-view';
 import { FREQ_CORPORA } from './freq-data';
@@ -413,7 +414,7 @@ function trueAccuracyPanels(rv: Item[], maxLevel: number): string {
 
 function renderFrequency() {
   const corpus = FREQ_CORPORA.find((c) => c.id === ui.corpus) ?? FREQ_CORPORA[0];
-  freq = freqAnalysis(corpus, items, knownStage);
+  freq = freqAnalysis(corpus, items, knownStage, levelLimit());
   const f = freq;
   const range = Math.min(ui.freqRange, f.ranks.length);
   const rowLen = 50;
@@ -435,7 +436,7 @@ function renderFrequency() {
   const known = f.ranks.filter((r) => (r.item?.stage ?? -1) >= knownStage).length;
   const mil = f.milestones
     .map(
-      (m) => `<div class="mil" data-tip="${esc(`<b>Top ${num(m.top)} kanji in ${corpus.label}</b><div>You know ${m.known}</div><div>WaniKani teaches ${m.inWk}</div>`)}">
+      (m) => `<div class="mil" data-tip="${esc(`<b>Top ${num(m.top)} kanji in ${corpus.label}</b><div>You know ${m.known}</div><div>${wkName()} teach${levelLimit() < 60 ? '' : 'es'} ${m.inWk}</div>`)}">
       <span>Top ${num(m.top)}</span><div class="mil-bar"><i class="m-wk" style="width:${((m.inWk / m.top) * 100).toFixed(1)}%"></i><i class="m-known" style="width:${((m.known / m.top) * 100).toFixed(1)}%"></i></div><b>${m.known}/${m.top}</b></div>`,
     )
     .join('');
@@ -449,15 +450,15 @@ function renderFrequency() {
     <div class="stats">
       ${statTile('Running text you can read', pctS(f.knownCoverage), `kanji occurrences covered by your ${num(known)} known kanji`)}
       ${statTile('Including in-progress', pctS(f.startedCoverage), 'every kanji you have started')}
-      ${statTile('All of WaniKani', pctS(f.wkCoverage), 'once you finish level 60')}
+      ${statTile(`All of ${wkName()}`, pctS(f.wkCoverage), `once you finish level ${levelLimit()}`)}
       ${statTile('Median rank of known kanji', f.knownMedianRank == null ? '–' : `#${num(Math.round(f.knownMedianRank))}`, `in ${num(corpus.documents)} ${corpus.id === 'aozora' ? 'books' : 'articles'}`)}
     </div>
     <div class="fq-grid">
       <div class="panel wide"><h3>Frequency map</h3>
-        <p class="hint">Every kanji in rank order, most frequent first, ${rowLen} per row. Hatched tiles are kanji WaniKani doesn't teach.</p>
-        <div class="legend">${legend}<span class="lg"><b class="sw nowk"></b>Not on WaniKani</span></div>
+        <p class="hint">Every kanji in rank order, most frequent first, ${rowLen} per row. Hatched tiles are kanji not on ${wkName()}.</p>
+        <div class="legend">${legend}<span class="lg"><b class="sw nowk"></b>Not on ${wkName()}</span></div>
         <div class="fm">${rowsHtml.join('')}</div></div>
-      <div class="panel"><h3>Known kanji in the top N</h3><p class="hint">Dark: you know it. Light: WaniKani teaches it.</p>${mil}</div>
+      <div class="panel"><h3>Known kanji in the top N</h3><p class="hint">Dark: you know it. Light: it's on ${wkName()}.</p>${mil}</div>
       <div class="panel"><h3>Coverage by frequency rank</h3><p class="hint">Share of running text covered by the top N kanji (ceiling) and by the ones you know.</p><div id="fq-curve" class="lchart"></div></div>
       <div class="panel wide"><h3>Coverage by WaniKani level</h3><p class="hint">Share of running text you'd read if you knew every WaniKani kanji up to each level. Bars up to your level are filled.</p>
         ${levelCoverageChart(f)}</div>
@@ -468,7 +469,7 @@ function renderFrequency() {
           .slice(0, 48)
           .map(
             (r) => `<span class="uk ${r.item ? `k-${(r.item.stage ?? 0) >= 1 ? 'learning' : 'later'}` : 'k-outside'}" data-r="${r.rank - 1}">
-            <b lang="ja">${esc(r.char)}</b><small>#${r.rank}</small><i>${r.item ? `L${r.item.level}` : 'not WK'}</i></span>`,
+            <b lang="ja">${esc(r.char)}</b><small>#${r.rank}</small><i>${r.item ? `L${r.item.level}` : notWkShort()}</i></span>`,
           )
           .join('')}</div></div>
     </div>
@@ -491,7 +492,7 @@ function levelCoverageChart(f: FreqAnalysis): string {
   return `<div class="pchart tall">
     <div class="pgrid">${gl.map((g) => `<span style="bottom:${((g / max) * 100).toFixed(2)}%">${g * 100}%</span>`).join('')}</div>
     <div class="pcols stacked" style="--n:${f.levels.length}">${cols}</div>
-    <div class="paxis" style="--n:${f.levels.length}">${f.levels.map((l) => `<span>${l.level % 5 === 0 || l.level === 1 ? l.level : ''}</span>`).join('')}</div>
+    <div class="paxis" style="--n:${f.levels.length}">${f.levels.map((l) => `<span>${l.level % 5 === 0 || l.level === 1 || f.levels.length <= 10 ? l.level : ''}</span>`).join('')}</div>
   </div>
   <div class="lg-inline"><span class="lg"><b class="sw lc-prev-sw"></b>Covered by earlier levels</span><span class="lg"><b class="sw lc-gain-sw"></b>Added by this level</span></div>`;
 }
@@ -527,7 +528,7 @@ function rankStrip(f: FreqAnalysis): string {
     <rect x="${padL}" y="${H - padB - outBand}" width="${W - padL}" height="${outBand}" class="outband"/>
     <text x="${padL - 6}" y="${H - padB - outBand / 2 + 4}" text-anchor="end">out</text>
     ${dots.join('')}
-    ${f.levels.filter((l) => l.level % 5 === 0 || l.level === 1).map((l) => `<text x="${padL + (l.level - 0.5) * colW}" y="${H - 6}" text-anchor="middle">${l.level}</text>`).join('')}
+    ${f.levels.filter((l) => l.level % 5 === 0 || l.level === 1 || n <= 10).map((l) => `<text x="${padL + (l.level - 0.5) * colW}" y="${H - 6}" text-anchor="middle">${l.level}</text>`).join('')}
     ${hits}
   </svg>`;
 }
@@ -583,10 +584,10 @@ function freqTip(r: FreqAnalysis['ranks'][number]): string {
     ? `<b>${esc(it.meaning)}</b><div class="tip-sub" lang="ja">${esc(it.reading)}</div>`
     : dict
       ? `<b>${esc(dict.replaceAll('; ', ', '))}</b><div class="tip-sub">Dictionary meaning (KANJIDIC2)</div>`
-      : '<b>Not on WaniKani</b>';
+      : `<b>Not on ${wkName()}</b>`;
   return `<div class="tip-head"><span class="tip-char" lang="ja">${esc(r.char)}</span><div>${head}</div></div>
     <div class="tip-row">Rank #${num(r.rank)} · ${pctS(r.share, 3)} of kanji in ${esc(freq?.corpus.label ?? '')}</div>
-    <div class="tip-row">${it ? `Level ${it.level} · ${STAGE_LABELS[stageIndex(it.stage)]}` : 'Not taught on WaniKani'}</div>
+    <div class="tip-row">${it ? `Level ${it.level} · ${STAGE_LABELS[stageIndex(it.stage)]}` : `Not taught on ${wkName()}`}</div>
     ${meta && kanjiFacts(meta) ? `<div class="tip-sub">${kanjiFacts(meta)}</div>` : ''}`;
 }
 

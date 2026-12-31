@@ -1,5 +1,6 @@
 import type { KnownThreshold, Subject, WkData } from './types';
 import { THRESHOLD_STAGE } from './types';
+import { grantedLevel } from './subscription';
 
 /** Han ideographs (incl. extension blocks), excluding the iteration mark 々 which is handled separately. */
 const HAN = /\p{Script=Han}/u;
@@ -83,7 +84,7 @@ export function buildKnowledge(data: WkData): Knowledge {
   data.subjects.forEach(add);
   return {
     userLevel: data.user.level,
-    maxLevel: data.subjects.reduce((m, s) => Math.max(m, s.level), 60),
+    maxLevel: data.subjects.reduce((m, s) => Math.max(m, s.level), grantedLevel(data)),
     kanji,
     vocab,
     maxVocabLen: Math.min(maxVocabLen, 12),
@@ -96,7 +97,7 @@ export function buildKnowledge(data: WkData): Knowledge {
  * - learning: started, below threshold (and not covered by the what-if level)
  * - whatif: not known today but would be by the what-if level
  * - later: taught by WaniKani at a level beyond the what-if level
- * - outside: not taught by WaniKani at all
+ * - outside: not taught by WaniKani (or, for free accounts, not in the levels they have)
  */
 export type KanjiStatus = 'known' | 'learning' | 'whatif' | 'later' | 'outside';
 

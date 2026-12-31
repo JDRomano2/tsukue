@@ -139,6 +139,7 @@ If no token is saved in **Settings**, the app falls back to `VITE_WK_API_KEY` fr
 
 ## Notes and limits
 
+- **Free WaniKani accounts** see items from levels 1–3 only, because WaniKani asks tools not to show content above the level a subscription includes. Subscribers see all 60 levels.
 - Word coverage counts words that contain kanji. A word WaniKani doesn't teach (names, rarer compounds) counts as not known, so word coverage is a conservative number.
 - Tokenizer splits aren't perfect, especially in older literary Japanese.
 - The grammar layer inherits the tokenizer's mistakes. Some things it can't decide: られる can be passive, potential or honorific, and the tooltip says so rather than guessing; a few rare verbs get mis-split (来させられた). Explanations are short summaries, not a full grammar.
