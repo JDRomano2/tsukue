@@ -3,6 +3,7 @@ import {
   DEFAULT_SRS,
   fastestLevelDays,
   forecast,
+  latestSpan,
   levelSpans,
   levelUpPlan,
   pathToGuru,
@@ -97,6 +98,20 @@ describe('level history and projections', () => {
     ];
     const spans = levelSpans(p2, 1, Date.parse('2025-03-03T00:00:01Z'), [{ originalLevel: 2, targetLevel: 1, confirmedAt: '2025-03-01T00:00:00Z' }]);
     expect(spans.map((s) => [s.level, s.run, s.current, Math.round(s.days)])).toEqual([[1, 0, false, 4], [1, 1, true, 2]]);
+  });
+  it('dates the current level from this run, not from a pass finished before a reset', () => {
+    const pass = (level: number, unlockedAt: string, passedAt: string | null, abandonedAt: string | null = null) => ({ level, unlockedAt, startedAt: null, passedAt, completedAt: null, abandonedAt });
+    const p3 = [
+      pass(3, '2020-04-23T00:00:00Z', '2020-05-25T00:00:00Z'),
+      pass(4, '2020-05-25T00:00:00Z', null, '2025-01-23T00:00:01Z'),
+      pass(3, '2025-02-11T00:00:00Z', '2025-02-22T00:00:00Z'),
+      pass(4, '2025-02-22T00:00:00Z', null, '2026-12-12T00:00:01Z'),
+      pass(3, '2026-12-27T00:00:00Z', null),
+    ];
+    const resets = ['2025-01-23T00:00:00Z', '2026-12-12T00:00:00Z'].map((confirmedAt) => ({ originalLevel: 4, targetLevel: 1, confirmedAt }));
+    const cur = latestSpan(levelSpans(p3, 3, Date.parse('2026-12-31T00:00:00Z'), resets), 3)!;
+    expect(new Date(cur.start).toISOString()).toBe('2026-12-27T00:00:00.000Z');
+    expect([cur.current, cur.run, cur.days]).toEqual([true, 2, 4]);
   });
   it('fastest pace is two apprentice cycles, accelerated on levels 1–2', () => {
     expect(fastestLevelDays(3, systems)).toBeCloseTo(164 / 24, 5);
