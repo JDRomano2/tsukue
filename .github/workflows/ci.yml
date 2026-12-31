@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build # also type-checks
+
+  # Runs the double-click start files from a fresh checkout, the way a new user would.
+  start-files:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Start Tsukue and load the page
+        env:
+          BROWSER: none
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            cmd //c start-windows.bat > start.log 2>&1 &
+          else
+            ./start-mac-linux.command > start.log 2>&1 &
+          fi
+          for _ in $(seq 60); do
+            if curl -fs http://localhost:5173/ | grep -q '<title>Tsukue'; then
+              curl -fsS -o dict.gz http://localhost:5173/kuromoji-dict/base.dat.gz
+              gzip -t dict.gz
+              cat start.log
+              exit 0
+            fi
+            sleep 3
+          done
+          cat start.log
+          exit 1

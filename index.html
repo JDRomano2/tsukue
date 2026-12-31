@@ -209,7 +209,7 @@
             <input id="api-key" type="password" autocomplete="off" spellcheck="false" />
             <button id="toggle-key" class="btn ghost" type="button">Show</button>
           </div>
-          <span class="hint">Read-only token from WaniKani → Settings → API Tokens. Stored only in this browser.</span>
+          <span class="hint">Create one on WaniKani's <a href="https://www.wanikani.com/settings/personal_access_tokens" target="_blank" rel="noopener">API Tokens page</a> and leave every permission unticked (read-only). Stored only in this browser.</span>
         </label>
         <label class="field">Count a kanji as known from
           <select id="threshold">
@@ -223,7 +223,7 @@
         <div class="dialog-actions">
           <button id="clear-cache" class="btn ghost" type="button">Clear cached data</button>
           <span class="spacer"></span>
-          <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
+          <button id="cancel-settings" class="btn ghost" type="button">Cancel</button>
           <button id="save-settings" value="save" class="btn">Save and reload data</button>
         </div>
       </form>
