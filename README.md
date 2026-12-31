@@ -1,5 +1,7 @@
 # Tsukue 机
 
+**An unofficial, third-party tool for WaniKani.** Tsukue isn't made by or affiliated with WaniKani or Tofugu.
+
 A free dashboard that runs on your own computer and shows your WaniKani progress in far more detail than WaniKani does. There is no flashcard or quiz mode on purpose; it's an analysis tool to use alongside WaniKani.
 
 ![Text coverage: a short story with every kanji colored by whether you know it](docs/screenshots/text-coverage.png)
@@ -147,8 +149,12 @@ If no token is saved in **Settings**, the app falls back to `VITE_WK_API_KEY` fr
 - The grammar layer inherits the tokenizer's mistakes. Some things it can't decide: られる can be passive, potential or honorific, and the tooltip says so rather than guessing; a few rare verbs get mis-split (来させられた). Explanations are short summaries, not a full grammar.
 - Very long texts render the first 30,000 characters; statistics always cover the whole text.
 
+## Support Tsukue
+
+Tsukue is free. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/jdromano2).
+
 ## License
 
 GPL v3, because the app bundles the GPL-licensed Keisei phonetic-component data. See [NOTICE.md](NOTICE.md) for every bundled data source and its license.
 
-WaniKani is a product of Tofugu LLC. Tsukue is an unofficial project and isn't affiliated with it.
+WaniKani is a product of Tofugu LLC.
