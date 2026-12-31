@@ -178,6 +178,12 @@ export function levelSpans(progs: LevelProgression[], currentLevel: number, now:
   return out;
 }
 
+/**
+ * The latest pass through a level. After a reset the same level appears once per run, oldest first,
+ * and passes finished before the reset are not marked abandoned, so the first match can be years old.
+ */
+export const latestSpan = (spans: LevelSpan[], level: number) => spans.filter((s) => s.level === level).at(-1);
+
 export const median = (xs: number[]) => {
   if (!xs.length) return NaN;
   const s = [...xs].sort((a, b) => a - b);

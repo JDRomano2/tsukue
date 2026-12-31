@@ -6,6 +6,7 @@ import {
   FORECAST_GROUPS,
   fastestLevelDays,
   forecast,
+  latestSpan,
   levelSpans,
   levelUpPlan,
   median,
@@ -131,7 +132,7 @@ function renderLevelUp() {
     host.innerHTML = `<p class="hint">You're on level ${ctx.userLevel}, but your WaniKani account currently includes levels 1–${levelLimit()}, so there is no plan for this level.</p>`;
     return;
   }
-  const cur = spans.find((s) => s.level === ctx.userLevel);
+  const cur = latestSpan(spans, ctx.userLevel);
   const open = plan.kanji.filter((k) => !k.passed);
   const locked = open.filter((k) => k.unlockAt != null);
   const atLeast = plan.passed >= plan.needed;
