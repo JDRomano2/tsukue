@@ -1,6 +1,7 @@
 // The relationship explorer (idea 7), inside the Kanji tab: a zoomable radicals → kanji →
 // vocabulary graph around any item, a reading diagram (which reading each word uses), visually
 // similar kanji and the Keisei phonetic family.
+import { notWkShort } from './subscription';
 import type { ViewCtx } from './context';
 import { KEISEI_TYPE, phoneticFamily, readingGroups, toHiragana } from './graph';
 import { kanjiFacts, kanjiMeta } from './kanji-grids';
@@ -29,6 +30,7 @@ export function focusGraph(id: number) {
 export function renderGraph(el: HTMLElement, c: ViewCtx, focus?: number) {
   ctx = c;
   host = el;
+  for (let i = backStack.length - 1; i >= 0; i--) if (!c.itemById.has(backStack[i])) backStack.splice(i, 1);
   const want = focus ?? pending ?? focusId;
   pending = null;
   if (want != null && c.itemById.has(want)) {
@@ -213,7 +215,7 @@ function draw() {
     const k = kanjiByChar.get(ch);
     const kd = phoneticFamily(ch);
     const rd = k?.onyomi.join('、') || kd?.readings.join('、') || '';
-    return `<span class="fam${outlier ? ' out' : ''}${ch === it.chars ? ' me' : ''}"${k ? ` data-gid="${k.id}" data-id="${k.id}"` : ''}><b class="t-inline ${k ? `st${stageIndex(k.stage)}` : 'nowk'}" lang="ja">${esc(ch)}</b><small lang="ja">${esc(rd)}</small>${k ? `<i>L${k.level}</i>` : '<i>not WK</i>'}</span>`;
+    return `<span class="fam${outlier ? ' out' : ''}${ch === it.chars ? ' me' : ''}"${k ? ` data-gid="${k.id}" data-id="${k.id}"` : ''}><b class="t-inline ${k ? `st${stageIndex(k.stage)}` : 'nowk'}" lang="ja">${esc(ch)}</b><small lang="ja">${esc(rd)}</small>${k ? `<i>L${k.level}</i>` : `<i>${notWkShort()}</i>`}</span>`;
   };
 
   const info = `<div class="gi-head"><span class="t-inline big st${stageIndex(it.stage)}" lang="ja">${itemFace(it)}</span><div>

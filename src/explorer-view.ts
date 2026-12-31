@@ -1,5 +1,6 @@
 // The Explorer tab (idea 6): every subject in a sortable, filterable table or icon grid, saved
 // filters, and CSV / JSON export of whatever is filtered.
+import { levelLimit } from './subscription';
 import type { ViewCtx } from './context';
 import { DEFAULT_FILTER, applyFilter, buildRows, sortRows, toCsv, toJson, type Filter, type Row, type SortKey } from './explorer';
 import { STAGE_LABELS, stageCounts, type ItemKind } from './progress';
@@ -94,7 +95,7 @@ function renderFilters() {
   root.querySelector('#ex-filters')!.innerHTML = `
     <div class="ex-row">
       <input id="ex-text" type="text" placeholder="Search characters, meaning, reading, part of speech" value="${esc(f.text)}" aria-label="Search">
-      <label>Levels <input id="ex-lmin" type="number" min="1" max="60" value="${f.levelMin}" class="num-in"> – <input id="ex-lmax" type="number" min="1" max="60" value="${f.levelMax}" class="num-in"></label>
+      <label>Levels <input id="ex-lmin" type="number" min="1" max="${levelLimit()}" value="${Math.min(f.levelMin, levelLimit())}" class="num-in"> – <input id="ex-lmax" type="number" min="1" max="${levelLimit()}" value="${Math.min(f.levelMax, levelLimit())}" class="num-in"></label>
     </div>
     <div class="ex-row">
       <span class="hint">Type</span>${(['radical', 'kanji', 'vocab'] as ItemKind[]).map((k) => chip('kinds', k, { radical: 'Radicals', kanji: 'Kanji', vocab: 'Vocabulary' }[k], f.kinds.includes(k))).join('')}

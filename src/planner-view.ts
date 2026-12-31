@@ -1,5 +1,6 @@
 // The Planner tab: level-up critical path, level history and goal projections (idea 1), and the
 // review forecast plus a lesson-pace simulator (idea 2).
+import { levelLimit } from './subscription';
 import type { ViewCtx } from './context';
 import {
   FORECAST_GROUPS,
@@ -126,6 +127,10 @@ function renderLevelUp() {
   plan = levelUpPlan(ctx.items, ctx.userLevel, now, systems, ui.slack);
   const host = root.querySelector('#pl-levelup')!;
   const spans = levelSpans(ctx.data.levelProgressions ?? [], ctx.userLevel, now, ctx.data.resets ?? []);
+  if (ctx.userLevel > levelLimit()) {
+    host.innerHTML = `<p class="hint">You're on level ${ctx.userLevel}, but your WaniKani account currently includes levels 1–${levelLimit()}, so there is no plan for this level.</p>`;
+    return;
+  }
   const cur = spans.find((s) => s.level === ctx.userLevel);
   const open = plan.kanji.filter((k) => !k.passed);
   const locked = open.filter((k) => k.unlockAt != null);

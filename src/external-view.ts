@@ -1,5 +1,6 @@
 // "Known outside WaniKani" panel in the Text coverage tab (idea 10). Imported lists are stored in
 // IndexedDB under a keep: key and feed Knowledge.ext.
+import { wkName } from './subscription';
 import { cacheGet, cacheSet } from './cache';
 import type { Knowledge } from './analysis';
 import { EMPTY_EXT, ankiDecks, ankiFetch, classify, extSets, extractEntries, overlap, type ExtSource, type ExtState } from './external';
@@ -128,7 +129,7 @@ function draw() {
           ? `<div class="stats">
           ${statTile('WaniKani levels covered', ov.coveredThrough > 1 ? `1–${ov.coveredThrough}` : ov.coveredThrough ? '1' : 'none', 'every kanji known, on WaniKani or elsewhere')}
           ${statTile('Kanji ahead of WaniKani', num(levels.reduce((a, r) => a + r.extOnly, 0)), 'known elsewhere, not yet on WaniKani')}
-          ${statTile('Kanji not on WaniKani', num(ov.notInWk.length), ov.notInWk.slice(0, 12).join(' ') || '–')}
+          ${statTile(`Kanji not on ${wkName()}`, num(ov.notInWk.length), ov.notInWk.slice(0, 12).join(' ') || '–')}
           ${statTile('Words', num(ov.words.total), `${num(ov.words.inWk)} are WaniKani vocabulary, ${num(ov.words.knownOnWk)} already known there`)}
         </div>
         <h4>WaniKani kanji by level: where you know them from</h4>
