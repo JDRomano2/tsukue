@@ -26,6 +26,7 @@
         </nav>
         <div class="spacer"></div>
         <span id="user-chip" class="chip" hidden></span>
+        <button id="open-help" class="btn ghost" type="button">Help</button>
         <button id="open-settings" class="btn ghost" type="button">Settings</button>
       </div>
     </header>
@@ -200,6 +201,15 @@
     <main class="wrap progress" id="view-explorer" hidden></main>
 
     <div id="tip" class="tip" role="tooltip" hidden></div>
+
+    <dialog id="help" aria-labelledby="help-title">
+      <div class="help-head">
+        <h2 id="help-title">Help</h2>
+        <button id="help-close" class="btn ghost small" type="button">Close</button>
+        <div id="help-nav"></div>
+      </div>
+      <div id="help-body" class="help-body" tabindex="0" role="region" aria-labelledby="help-title"></div>
+    </dialog>
 
     <dialog id="settings">
       <form method="dialog" id="settings-form">

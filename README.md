@@ -23,11 +23,13 @@ You need a computer with a current web browser, and a WaniKani account. You don'
    - **Linux:** run `./start-mac-linux.command` in a terminal.
 
    The first start downloads a few packages, so it needs an internet connection. Tsukue then opens in your browser at <http://localhost:5173>.
-4. **Add your WaniKani token.** On WaniKani's [API Tokens page](https://www.wanikani.com/settings/personal_access_tokens), generate a new token and leave every permission unticked, because Tsukue only reads. Paste it into Tsukue's **Settings** window and save. The first load downloads WaniKani's item list and takes a little longer than later ones.
+4. **Add your WaniKani token.** On WaniKani's [API Tokens page](https://www.wanikani.com/settings/personal_access_tokens), generate a new token and leave every permission unticked, because Tsukue only reads. Paste it into Tsukue's **Settings** window and save. (The **Help** window that opens on your first visit has these steps too.) The first load downloads WaniKani's item list and takes a little longer than later ones.
 
 Keep the start window open while you use Tsukue, and close it when you're done. Next time, repeat only step 3.
 
 **Prefer a terminal?** `npm start` in the project folder does the same as the start files, including installing packages.
+
+The **Help** button at the top of Tsukue explains what each tab is for, what the terms and colors mean, and common questions.
 
 ### Your data stays with you
 

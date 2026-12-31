@@ -3,6 +3,7 @@ import type { KnownThreshold } from './types';
 const KEY_TOKEN = 'wk.apiToken';
 const KEY_THRESHOLD = 'wk.threshold';
 const KEY_UI = 'wk.ui';
+const KEY_HELP_SEEN = 'wk.helpSeen';
 
 function read(key: string): string | null {
   try {
@@ -38,6 +39,10 @@ export function getThreshold(): KnownThreshold {
 export function setThreshold(t: KnownThreshold) {
   write(KEY_THRESHOLD, t);
 }
+
+/** Whether the Help window has been open in this browser, so it opens by itself only once. */
+export const getHelpSeen = () => read(KEY_HELP_SEEN) != null;
+export const setHelpSeen = () => write(KEY_HELP_SEEN, '1');
 
 export interface UiState {
   source: string;
