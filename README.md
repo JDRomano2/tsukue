@@ -1,6 +1,8 @@
 # Tsukue 机
 
-A client-side TypeScript dashboard for WaniKani progress, with six views:
+A free dashboard that runs on your own computer and shows your WaniKani progress in far more detail than WaniKani does. There is no flashcard or quiz mode on purpose; it's an analysis tool to use alongside WaniKani.
+
+![Text coverage: a short story with every kanji colored by whether you know it](docs/screenshots/text-coverage.png)
 
 - **Text coverage**: how much real Japanese (articles, books, song lyrics, your own text) you can read with what you've learned.
 - **Progress**: SRS heatmap, review analytics with stricter accuracy measures, leeches and look-alike kanji, and a kanji frequency map.
@@ -9,11 +11,54 @@ A client-side TypeScript dashboard for WaniKani progress, with six views:
 - **Kanji**: JLPT, Joyo and frequency coverage grids, plus a radical → kanji → vocabulary relationship graph with reading diagrams and phonetic families.
 - **Explorer**: every item in one filterable, sortable table with CSV and JSON export.
 
-There is no flashcard or quiz mode on purpose; this is an analysis tool to use alongside WaniKani.
+## Get started
 
-**License:** GPL v3, because the app bundles the GPL-licensed Keisei phonetic-component data. See [NOTICE.md](NOTICE.md) for every bundled data source and its license.
+You need a computer with a current web browser, and a WaniKani account. You don't need to know how to code.
 
-## Features
+1. **Install Node.js.** Download the LTS version from [nodejs.org](https://nodejs.org) and run the installer with its default options. Tsukue needs version 22.12 or newer.
+2. **Download Tsukue.** Click the green **Code** button at the top of this page, then **Download ZIP**. Extract the ZIP to a folder you'll keep. (If you use git: `git clone https://github.com/JDRomano2/tsukue.git`.)
+3. **Start it.** Open the folder and use the file for your computer:
+   - **Windows:** double-click `start-windows.bat`. If Windows shows a "protected your PC" message, choose **More info**, then **Run anyway**.
+   - **Mac:** double-click `start-mac-linux.command`. If macOS blocks it, open **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, and then open the file again.
+   - **Linux:** run `./start-mac-linux.command` in a terminal.
+
+   The first start downloads a few packages, so it needs an internet connection. Tsukue then opens in your browser at <http://localhost:5173>.
+4. **Add your WaniKani token.** On WaniKani's [API Tokens page](https://www.wanikani.com/settings/personal_access_tokens), generate a new token and leave every permission unticked, because Tsukue only reads. Paste it into Tsukue's **Settings** window and save. The first load downloads WaniKani's item list and takes a little longer than later ones.
+
+Keep the start window open while you use Tsukue, and close it when you're done. Next time, repeat only step 3.
+
+**Prefer a terminal?** `npm start` in the project folder does the same as the start files, including installing packages.
+
+### Your data stays with you
+
+Tsukue has no server and no accounts. Your token is saved in your browser and sent only to WaniKani. Imported books, saved lists and daily snapshots also stay in that browser, so use the same browser each time. The page also loads its fonts from Google Fonts, and fetches texts from GitHub, Wikipedia or Wikinews when you ask for one.
+
+### Updating
+
+- **ZIP:** download and extract it again, then start Tsukue from the new folder. Your settings and data carry over because they're in your browser.
+- **git:** run `git pull`, then start Tsukue as usual.
+
+### If something goes wrong
+
+- **"Node.js isn't installed":** finish step 1, then close the start window and open the start file again.
+- **"Another program is using port 5173":** close the other program. Tsukue always uses this address, because your browser stores your data separately for each one.
+- **"The API token was rejected":** copy the whole token again from WaniKani and save it in **Settings**.
+- **Anything else:** [open an issue](https://github.com/JDRomano2/tsukue/issues/new/choose). Please leave your token out of it.
+
+## Screenshots
+
+These use an invented level 16 account.
+
+**SRS heatmap**
+![Every WaniKani item as a tile, colored by SRS stage](docs/screenshots/progress.png)
+
+**Level-up planner**
+![Timeline of the kanji still needed for the next level](docs/screenshots/planner.png)
+
+**Kanji relationships**
+![Graph linking a kanji to its radicals, similar kanji and vocabulary](docs/screenshots/relationships.png)
+
+## Text coverage tab
 
 - **Colored text**: every kanji is colored by status. Known (meets your SRS threshold) is pink, in progress is amber, not learned yet is grey, and kanji WaniKani doesn't teach are light grey with a dotted underline. Hover or tap a kanji for its meaning, readings, level, SRS stage and the WaniKani vocabulary word it belongs to.
 - **Coverage stats**: kanji coverage over every occurrence, word coverage (words with kanji that are WaniKani vocabulary you know), distinct kanji coverage, and readable characters (kana plus known kanji).
@@ -67,22 +112,18 @@ There is no flashcard or quiz mode on purpose; this is an analysis tool to use a
 
 - All ~9,400 items in a table or tile grid with text search, level range, type, SRS stage, JLPT, leech score, accuracy, due window and reviewed-only filters, plus saved filters. Sort by any column, export the filtered rows as CSV or JSON, and click a row to open it in the relationship graph.
 
-## Run it
+## For developers
 
 ```bash
 npm install
 npm run dev      # opens http://localhost:5173
 npm test         # unit tests for the analysis code
-npm run build    # static build in dist/
+npm run build    # type-check and static build in dist/
 ```
 
-## API token
+If no token is saved in **Settings**, the app falls back to `VITE_WK_API_KEY` from `.env.local` (git-ignored; see `.env.example`). Anything in a `VITE_*` variable is embedded in the built bundle, so clear `.env.local` before building a copy you publish anywhere.
 
-Open **Settings** to enter or change your WaniKani API v2 token (read-only is enough). It's saved in this browser's localStorage. If none is saved, the app falls back to `VITE_WK_API_KEY` from `.env.local` (git-ignored; see `.env.example`).
-
-Anything in a `VITE_*` variable is embedded in the built bundle, so clear `.env.local` before building a copy you publish anywhere.
-
-Settings also controls which SRS stage counts as "known" (default Guru).
+**Settings** also controls which SRS stage counts as "known" (default Guru).
 
 ## How it works
 
@@ -102,3 +143,9 @@ Settings also controls which SRS stage counts as "known" (default Guru).
 - Tokenizer splits aren't perfect, especially in older literary Japanese.
 - The grammar layer inherits the tokenizer's mistakes. Some things it can't decide: られる can be passive, potential or honorific, and the tooltip says so rather than guessing; a few rare verbs get mis-split (来させられた). Explanations are short summaries, not a full grammar.
 - Very long texts render the first 30,000 characters; statistics always cover the whole text.
+
+## License
+
+GPL v3, because the app bundles the GPL-licensed Keisei phonetic-component data. See [NOTICE.md](NOTICE.md) for every bundled data source and its license.
+
+WaniKani is a product of Tofugu LLC. Tsukue is an unofficial project and isn't affiliated with it.

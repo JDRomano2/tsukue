@@ -522,6 +522,7 @@ function openSettings() {
   $<HTMLInputElement>('api-key').value = getToken();
   $<HTMLSelectElement>('threshold').value = threshold;
   const d = $<HTMLDialogElement>('settings');
+  d.returnValue = ''; // Esc keeps the previous value, which could be a "save" from last time
   if (!d.open) d.showModal();
 }
 
@@ -676,6 +677,8 @@ function openSettings() {
     inp.type = inp.type === 'password' ? 'text' : 'password';
     (e.currentTarget as HTMLButtonElement).textContent = inp.type === 'password' ? 'Show' : 'Hide';
   });
+  // A plain button, so pressing Enter in the token field submits with Save rather than Cancel.
+  $('cancel-settings').addEventListener('click', () => $<HTMLDialogElement>('settings').close());
   $('clear-cache').addEventListener('click', async () => {
     await cacheClear();
     status('Cached WaniKani subjects cleared. They will download again on the next load.');

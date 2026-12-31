@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in Tsukue is broken or looks wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please don't include your WaniKani API token**, in text or in screenshots. Issues are public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I make it happen?
+      placeholder: |
+        1. Open the Planner tab
+        2. Click …
+    validations:
+      required: true
+  - type: dropdown
+    id: tab
+    attributes:
+      label: Where is it?
+      options:
+        - Installing or starting
+        - Text coverage
+        - Progress
+        - Planner
+        - History
+        - Kanji
+        - Explorer
+        - Settings or somewhere else
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Computer and browser
+      placeholder: Windows 11, Firefox 146
+    validations:
+      required: true
+  - type: input
+    id: level
+    attributes:
+      label: WaniKani level (optional)
+      description: Also mention it if you've ever reset, since that affects the history and planner views.
+  - type: textarea
+    id: errors
+    attributes:
+      label: Error messages (optional)
+      description: Text from the window Tsukue runs in, or from the browser console (F12, then Console). Check it for your token first.
+      render: text

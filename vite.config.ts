@@ -30,7 +30,9 @@ function kuromojiDict(): Plugin {
 
 export default defineConfig({
   base: './',
-  server: { port: 5173, open: true },
+  // Settings, books and snapshots are stored per address, so moving to another port would look like
+  // losing them. Fail instead of switching.
+  server: { port: 5173, strictPort: true, open: true },
   plugins: [kuromojiDict()],
   worker: { format: 'es' },
   optimizeDeps: { include: ['kuromoji/src/Tokenizer.js', 'kuromoji/src/dict/DynamicDictionaries.js'] },

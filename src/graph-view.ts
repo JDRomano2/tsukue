@@ -185,11 +185,15 @@ function draw() {
     const h = n.focus ? 44 : 24;
     const face = n.item.image ? '' : esc(n.item.chars);
     const cls = `st${stageIndex(n.item.stage)}`;
+    // Cut the meaning to what fits beside the characters (about 6 px per letter).
+    const room = Math.max(0, Math.floor((w - 16 - (n.item.image ? 18 : n.item.chars.length * (n.focus ? 26 : 15))) / 6));
+    const name = n.item.meaning;
+    const label = name.length <= room ? name : room >= 4 ? `${name.slice(0, room - 1).trimEnd()}…` : '';
     const rightLabel = rightCol > 0 && n.x === cols[rightCol] ? rightOrdered.find((r) => r.item?.id === n.item.id)?.change : '';
     return `<g class="gn${n.focus ? ' gfocus' : ''}${n.small ? ' gsim' : ''}" data-gid="${n.item.id}" data-id="${n.item.id}" transform="translate(${n.x - w / 2},${n.y - h / 2})">
       <rect width="${w}" height="${h}" rx="6" class="gbox ${cls}"/>
       ${n.item.image ? `<image href="${esc(n.item.image)}" x="4" y="${(h - 18) / 2}" width="18" height="18" class="gimg"/>` : `<text x="6" y="${h / 2 + (n.focus ? 8 : 5)}" class="gch ${cls}" lang="ja">${face}</text>`}
-      <text x="${w - 6}" y="${h / 2 + 4}" text-anchor="end" class="gm ${cls}">${esc(n.item.meaning.slice(0, n.focus ? 16 : 13))}</text>
+      <text x="${w - 6}" y="${h / 2 + 4}" text-anchor="end" class="gm ${cls}">${esc(label)}</text>
       ${rightLabel ? `<text x="${w + 4}" y="${h / 2 + 4}" class="gchg">${esc(rightLabel)}</text>` : ''}
     </g>`;
   };
