@@ -3,7 +3,7 @@ import { loadWkData, WkApiError } from './api';
 import { cacheClear } from './cache';
 import { analyze, buildKnowledge, pct, type Analysis, type Knowledge, type KanjiEntry, type KanjiStatus, type Scenario } from './analysis';
 import { AOZORA_WORKS, builtinSamples, fetchAozora, randomWikinews, randomWikipedia, wikipediaArticle, type Sample } from './samples';
-import { getThreshold, getToken, getUi, setThreshold, setToken, setUi, type UiState } from './settings';
+import { getHelpSeen, getThreshold, getToken, getUi, setHelpSeen, setThreshold, setToken, setUi, type UiState } from './settings';
 import { cachedMorphemes, tokenize, tokenizerError, tokenizerState } from './morph';
 import { SRS_NAMES, THRESHOLD_STAGE, type KnownThreshold } from './types';
 import { buildItems } from './progress';
@@ -83,7 +83,8 @@ async function loadData(force = false) {
   const token = getToken();
   if (!token) {
     status('Add your WaniKani API token in Settings to get started.', 'error');
-    openSettings();
+    if (getHelpSeen()) openSettings();
+    else openHelp();
     return;
   }
   try {
@@ -532,6 +533,17 @@ function openSettings() {
   if (!d.open) d.showModal();
 }
 
+// ---------- help window ----------
+async function openHelp() {
+  try {
+    const help = await import('./help-view');
+    help.openHelp({ openSettings, openView: setView });
+    setHelpSeen();
+  } catch (e) {
+    status(`Could not open Help: ${(e as Error).message}`, 'error');
+  }
+}
+
 // ---------- wire up ----------
 {
   // selects
@@ -677,6 +689,7 @@ function openSettings() {
   });
 
   // settings
+  $('open-help').addEventListener('click', openHelp);
   $('open-settings').addEventListener('click', openSettings);
   $('toggle-key').addEventListener('click', (e) => {
     const inp = $<HTMLInputElement>('api-key');
