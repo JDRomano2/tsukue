@@ -40,7 +40,7 @@ Tsukue has no server and no accounts. Your token is saved in your browser and se
 
 ### If something goes wrong
 
-- **"Node.js isn't installed":** finish step 1, then close the start window and open the start file again.
+- **"Tsukue needs Node.js":** finish step 1, then open the start file again. If Node is already installed, open a terminal (PowerShell on Windows) in the Tsukue folder and run `npm start`.
 - **"Another program is using port 5173":** close the other program. Tsukue always uses this address, because your browser stores your data separately for each one.
 - **"The API token was rejected":** copy the whole token again from WaniKani and save it in **Settings**.
 - **Anything else:** [open an issue](https://github.com/JDRomano2/tsukue/issues/new/choose). Please leave your token out of it.

@@ -61,3 +61,64 @@ jobs:
           done
           cat start.log
           exit 1
+
+  # start-windows.bat when a double-clicked file has no Node on its PATH.
+  windows-find-node:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # profile: only the PowerShell profile adds Node (fnm and similar)
+        # saved-path: installed after Explorer started, so only the saved PATH has it
+        # folder: in the default install folder, but on no PATH at all
+        # missing: not installed
+        node: [profile, saved-path, folder, missing]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Hide Node
+        run: |
+          $real = Split-Path (Get-Command node).Source
+          # Remove Node from the saved PATH and the default folder.
+          foreach ($scope in 'Machine', 'User') {
+            $kept = ([Environment]::GetEnvironmentVariable('Path', $scope) -split ';') | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'node.exe')) }
+            [Environment]::SetEnvironmentVariable('Path', ($kept -join ';'), $scope)
+          }
+          if (Test-Path "$env:ProgramFiles\nodejs") { Rename-Item "$env:ProgramFiles\nodejs" nodejs-hidden }
+          switch ('${{ matrix.node }}') {
+            'profile' {
+              $file = powershell -NoProfile -Command '$PROFILE.CurrentUserAllHosts'
+              New-Item -Force -ItemType Directory (Split-Path $file) | Out-Null
+              "Write-Output 'Hello from my profile = noise'; `$env:Path = '$real;' + `$env:Path" | Set-Content $file
+            }
+            'saved-path' {
+              Copy-Item -Recurse $real 'C:\My Tools (x86)'
+              [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';C:\My Tools (x86)', 'User')
+            }
+            'folder' { Copy-Item -Recurse $real "$env:ProgramFiles\nodejs" }
+          }
+      - name: Run the start file
+        env:
+          BROWSER: none
+        run: |
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          if (Get-Command node -ErrorAction SilentlyContinue) { throw 'Node is still on PATH' }
+          '' | Set-Content in.txt
+          $p = Start-Process cmd -ArgumentList '/c start-windows.bat' -RedirectStandardInput in.txt -RedirectStandardOutput start.log -RedirectStandardError err.log -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 60 -and -not $ok; $i++) {
+            Start-Sleep 2
+            if ('${{ matrix.node }}' -eq 'missing') {
+              $ok = (Get-Content start.log -Raw) -match "couldn't find it"
+            } else {
+              try { $ok = (Invoke-WebRequest http://localhost:5173/).Content -match '<title>Tsukue' } catch {}
+            }
+          }
+          Get-Content start.log, err.log
+          if (-not $ok) { exit 1 }
