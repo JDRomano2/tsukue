@@ -21,8 +21,13 @@ declare module 'kuromoji/src/Tokenizer.js' {
 
 declare module 'kuromoji/src/dict/DynamicDictionaries.js' {
   export default class DynamicDictionaries {
+    token_info_dictionary: {
+      loadDictionary(tokenInfo: Uint8Array): unknown;
+      loadPosVector(pos: Uint8Array): unknown;
+      /** Surface-form id -> token ids. Only ever read as `target_map[id]`. */
+      target_map: Record<number, ArrayLike<number> | undefined>;
+    };
     loadTrie(base: Int32Array, check: Int32Array): this;
-    loadTokenInfoDictionaries(tokenInfo: Uint8Array, pos: Uint8Array, targetMap: Uint8Array): this;
     loadConnectionCosts(cc: Int16Array): this;
     loadUnknownDictionaries(
       unk: Uint8Array,

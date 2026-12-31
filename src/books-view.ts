@@ -5,7 +5,7 @@ import { cacheDelete, cacheGet, cacheSet } from './cache';
 import { ITERATION_MARK, isKanji, kanjiStatusOf, type KanjiStatus, type Knowledge, type Scenario } from './analysis';
 import { chapterStats, lineStats, parseEpub, parseTxt, type Book, type ChapterStats } from './books';
 import type { Sample } from './samples';
-import { esc, num, persisted } from './ui-common';
+import { $, esc, num, persisted } from './ui-common';
 
 export interface ReaderHooks {
   useSample(s: Sample): void;
@@ -35,7 +35,6 @@ const texts = new Map<string, string[]>();
 let active: { id: string; chapter: number; sample: Sample } | null = null;
 let statsFor: { key: string; stats: ChapterStats[] } | null = null;
 
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const current = () => books.find((b) => b.id === ui.book) ?? books[0];
 const saveIndex = () => cacheSet(INDEX_KEY, books);
 

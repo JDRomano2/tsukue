@@ -6,23 +6,17 @@ import { AOZORA_WORKS, builtinSamples, fetchAozora, randomWikinews, randomWikipe
 import { getThreshold, getToken, getUi, setThreshold, setToken, setUi, type UiState } from './settings';
 import { cachedMorphemes, tokenize, tokenizerError, tokenizerState } from './morph';
 import { SRS_NAMES, THRESHOLD_STAGE, type KnownThreshold } from './types';
-import { renderProgress } from './progress-view';
 import { buildItems } from './progress';
 import { VIEW_IDS, type ViewCtx, type ViewId } from './context';
-import { renderPlanner } from './planner-view';
-import { renderHistory } from './history-view';
-import { renderKanji } from './kanji-view';
-import { renderExplorer } from './explorer-view';
 import { recordSnapshot } from './snapshots';
 import { analyzeGrammar, grammarIndex, type GrammarSpan } from './grammar';
 import { grammarLegendHtml, grammarTipHtml } from './grammar-view';
 import type { Morpheme } from './analysis';
 import { initReader, noteSample, readerRefresh, renderLines } from './books-view';
-import { attachTips } from './ui-common';
+import { $, attachTips, esc } from './ui-common';
+import { kanjiFacts, kanjiMeaning, kanjiMeta } from './kanji-grids';
 import { currentExt, externalRefresh, initExternal } from './external-view';
 
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmtPct = (x: number) => `${x.toFixed(x >= 99.95 || x === 0 ? 0 : 1)}%`;
 
 const MAX_RENDER_CHARS = 30_000;
@@ -133,23 +127,31 @@ function setView(v: ViewId) {
   refreshProgress();
 }
 
-const RENDER: Partial<Record<ViewId, (el: HTMLElement, c: ViewCtx) => void>> = {
-  progress: (el, c) => renderProgress(el, c.data, c.knownStage, c),
-  planner: renderPlanner,
-  history: renderHistory,
-  kanji: renderKanji,
-  explorer: renderExplorer,
+type Render = (el: HTMLElement, c: ViewCtx) => void;
+
+/**
+ * Data views load their code on first use, which keeps them and their bundled data (kanji
+ * frequency lists, phonetic families) out of the startup bundle. They draw only when visible
+ * and their data or threshold changed.
+ */
+const RENDER: Partial<Record<ViewId, () => Promise<Render>>> = {
+  progress: () => import('./progress-view').then((m) => m.renderProgress),
+  planner: () => import('./planner-view').then((m) => m.renderPlanner),
+  history: () => import('./history-view').then((m) => m.renderHistory),
+  kanji: () => import('./kanji-view').then((m) => m.renderKanji),
+  explorer: () => import('./explorer-view').then((m) => m.renderExplorer),
 };
 
-/** Data views render lazily: only when visible and their data or threshold changed. */
-function refreshProgress() {
+async function refreshProgress() {
   const v = currentView;
-  const render = RENDER[v];
-  if (!render || !ctx || !stale.has(v)) return;
+  const load = RENDER[v];
+  if (!load || !ctx || !stale.has(v)) return;
   stale.delete(v);
   try {
+    const render = await load();
     render($(`view-${v}`), ctx);
   } catch (e) {
+    stale.add(v);
     status(`Could not draw this tab: ${(e as Error).message}`, 'error');
     console.error(e);
   }
@@ -479,11 +481,18 @@ function showGrammarTip(target: HTMLElement) {
 
 /** The kanji part of the tooltip, shared by the text view and the "Kanji to learn next" list. */
 function kanjiTipHtml(char: string, e: KanjiEntry | undefined, st: KanjiStatus): string {
+  const meta = kanjiMeta().get(char);
+  // Kanji WaniKani doesn't teach get their KANJIDIC2 meanings instead.
+  const dict = e ? null : kanjiMeaning(char);
+  const head = e
+    ? `<b>${esc(e.meanings.slice(0, 3).join(', '))}</b><div class="tip-sub" lang="ja">${esc(e.readings.slice(0, 4).join('、'))}</div>`
+    : dict
+      ? `<b>${esc(dict.replaceAll('; ', ', '))}</b><div class="tip-sub">Dictionary meaning (KANJIDIC2)</div>`
+      : '<b>Not on WaniKani</b>';
   return `
-    <div class="tip-head"><span class="tip-char k-${st}" lang="ja">${esc(char)}</span>
-      <div><b>${esc(e?.meanings.slice(0, 3).join(', ') ?? 'Not on WaniKani')}</b>
-      <div class="tip-sub" lang="ja">${esc(e?.readings.slice(0, 4).join('、') ?? '')}</div></div></div>
+    <div class="tip-head"><span class="tip-char k-${st}" lang="ja">${esc(char)}</span><div>${head}</div></div>
     <div class="tip-row">${e ? `Level ${e.level} · ${e.srsStage == null ? 'Locked' : esc(SRS_NAMES[e.srsStage] ?? '')}` : 'Not taught on WaniKani'}</div>
+    ${meta && kanjiFacts(meta) ? `<div class="tip-sub">${kanjiFacts(meta)}</div>` : ''}
     <div class="tip-row">${STATUS_LABEL[st]}</div>`;
 }
 
@@ -576,10 +585,15 @@ function openSettings() {
     saveUi();
     refresh();
   });
+  // Dragging the slider fires many input events per frame; redraw at most once a frame.
+  let frame = 0;
   lvl.addEventListener('input', () => {
     ui.whatIfLevel = Number(lvl.value);
-    saveUi();
-    refresh();
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      saveUi();
+      refresh();
+    });
   });
   $('curve').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('.bar');

@@ -83,7 +83,7 @@ export function buildKnowledge(data: WkData): Knowledge {
   data.subjects.forEach(add);
   return {
     userLevel: data.user.level,
-    maxLevel: Math.max(60, ...data.subjects.map((s) => s.level)),
+    maxLevel: data.subjects.reduce((m, s) => Math.max(m, s.level), 60),
     kanji,
     vocab,
     maxVocabLen: Math.min(maxVocabLen, 12),

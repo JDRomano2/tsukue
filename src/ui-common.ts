@@ -1,7 +1,10 @@
 // Shared rendering helpers for every dashboard view: escaping and number formatting, small HTML/SVG
 // charts, segmented controls, the item tooltip and one delegated tooltip handler per view root.
+import { kanjiFacts, kanjiMeta } from './kanji-grids';
 import { STAGE_LABELS, accuracy, hasReading, lastReviewCorrect, leechScore, stageIndex, type Acc, type Item } from './progress';
 
+/** The element with this id (the page's static markup always has it). */
+export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const pctS = (x: number | null, digits = 1) => (x == null ? '–' : `${(x * 100).toFixed(digits)}%`);
 export const num = (n: number) => n.toLocaleString();
@@ -54,6 +57,8 @@ export function itemTip(it: Item): string {
   const stage = STAGE_LABELS[stageIndex(it.stage)];
   const typeName = { radical: 'Radical', kanji: 'Kanji', vocabulary: 'Vocabulary', kana_vocabulary: 'Kana vocabulary' }[it.type];
   let lines = `<div class="tip-row">${typeName} · Level ${it.level} · ${stage}</div>`;
+  const meta = it.kind === 'kanji' ? kanjiMeta().get(it.chars) : undefined;
+  if (meta && kanjiFacts(meta)) lines += `<div class="tip-sub">${kanjiFacts(meta)}</div>`;
   if (s && s.meaningCorrect + s.meaningIncorrect > 0) {
     const m = s.meaningCorrect / Math.max(1, s.meaningCorrect + s.meaningIncorrect);
     const rd = hasReading(it.type) && s.readingCorrect + s.readingIncorrect ? s.readingCorrect / (s.readingCorrect + s.readingIncorrect) : null;

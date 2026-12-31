@@ -2,13 +2,17 @@ import type { Morpheme } from './analysis';
 
 // Main-thread client for the tokenizer worker. Results are cached per text, since morphemes
 // don't depend on the learner: changing the SRS threshold or what-if level re-uses them.
+// The worker holds the ~70 MB dictionary, so it is shut down after a few idle minutes and started
+// again (from the browser's HTTP cache, about a second) when a new text needs tokenizing.
 
 export type TokenizerState = 'idle' | 'loading' | 'ready' | 'failed';
 
 const DICT_URL = `${import.meta.env.BASE_URL}kuromoji-dict/`;
 const CACHE_MAX = 6;
+const IDLE_MS = 3 * 60_000;
 
 let worker: Worker | null = null;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
 let nextId = 1;
 const pending = new Map<number, { resolve: (m: Morpheme[]) => void; reject: (e: Error) => void }>();
 const cache = new Map<string, Morpheme[]>();
@@ -19,7 +23,20 @@ let lastError = '';
 export const tokenizerState = () => state;
 export const tokenizerError = () => lastError;
 
+function stopWorker() {
+  clearTimeout(idleTimer);
+  worker?.terminate();
+  worker = null;
+}
+
+/** (Re)arm the idle shutdown once nothing is waiting on the worker. */
+function scheduleIdleStop() {
+  clearTimeout(idleTimer);
+  if (!pending.size) idleTimer = setTimeout(stopWorker, IDLE_MS);
+}
+
 function getWorker(): Worker {
+  clearTimeout(idleTimer);
   if (worker) return worker;
   worker = new Worker(new URL('./tokenizer.worker.ts', import.meta.url), { type: 'module' });
   worker.onmessage = (e: MessageEvent<{ id: number; morphs?: Morpheme[]; error?: string }>) => {
@@ -28,11 +45,12 @@ function getWorker(): Worker {
     pending.delete(e.data.id);
     if (e.data.error != null) p.reject(new Error(e.data.error));
     else p.resolve(e.data.morphs!);
+    scheduleIdleStop();
   };
   worker.onerror = (e) => {
     for (const p of pending.values()) p.reject(new Error(e.message || 'Tokenizer worker failed'));
     pending.clear();
-    worker = null;
+    stopWorker();
   };
   return worker;
 }

@@ -46,7 +46,7 @@ export function renderLeeches(el: HTMLElement, list: Item[], level: number) {
 
 function draw() {
   const reviewedItems = items.filter((i) => i.stat && itemAccuracy(i.stat, i.type));
-  const maxLevel = Math.max(10, userLevel, ...reviewedItems.map((i) => i.level));
+  const maxLevel = reviewedItems.reduce((m, i) => Math.max(m, i.level), Math.max(10, userLevel));
   const byLevel = leechesByLevel(items, maxLevel);
   const hist = leechHistogram(items);
   const weakFn = (it: Item) => isWeak(it, ui.leech, ui.acc / 100);

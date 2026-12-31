@@ -1,6 +1,6 @@
 // The Kanji tab: JLPT / Joyo / frequency coverage grids (idea 3) and the relationship explorer (idea 7).
 import type { ViewCtx } from './context';
-import { groupStats, groupsFor, kanjiMeta, type Scheme } from './kanji-grids';
+import { groupStats, groupsFor, kanjiFacts, kanjiMeaning, kanjiMeta, type Scheme } from './kanji-grids';
 import { STAGE_LABELS, stageIndex, type Item } from './progress';
 import { attachTips, esc, hideTip, num, pctS, persisted, seg, statTile } from './ui-common';
 import { renderGraph, graphClick } from './graph-view';
@@ -49,12 +49,13 @@ function charTip(el: Element): string | null {
   const ch = x.dataset.x!;
   const m = kanjiMeta().get(ch);
   const it = kanjiByChar.get(ch);
-  const meta = m
-    ? `<div class="tip-sub">${m.jlpt ? `JLPT N${m.jlpt} · ` : ''}${m.grade ? (m.grade <= 6 ? `grade ${m.grade}` : m.grade === 8 ? 'secondary Joyo' : 'Jinmeiyo') + ' · ' : ''}${m.strokes} strokes${m.freq ? ` · newspaper rank #${m.freq}` : ''}</div>`
-    : '';
+  const meta = m && kanjiFacts(m) ? `<div class="tip-sub">${kanjiFacts(m)}</div>` : '';
   if (it)
     return `<div class="tip-head"><span class="tip-char" lang="ja">${esc(ch)}</span><div><b>${esc(it.meaning)}</b><div class="tip-sub" lang="ja">${esc(it.reading)}</div></div></div><div class="tip-row">Level ${it.level} · ${STAGE_LABELS[stageIndex(it.stage)]}</div>${meta}<div class="tip-sub">Click to open in the relationship explorer</div>`;
-  return `<div class="tip-head"><span class="tip-char" lang="ja">${esc(ch)}</span><div><b>Not on WaniKani</b></div></div>${meta}`;
+  const dict = kanjiMeaning(ch);
+  return `<div class="tip-head"><span class="tip-char" lang="ja">${esc(ch)}</span><div>${
+    dict ? `<b>${esc(dict.replaceAll('; ', ', '))}</b><div class="tip-sub">Dictionary meaning (KANJIDIC2)</div>` : '<b>Not on WaniKani</b>'
+  }</div></div><div class="tip-row">Not taught on WaniKani</div>${meta}`;
 }
 
 function onClick(e: Event) {

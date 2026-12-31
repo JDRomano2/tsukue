@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupStats, groupsFor, kanjiMeta } from '../src/kanji-grids';
+import { groupStats, groupsFor, kanjiFacts, kanjiMeaning, kanjiMeta } from '../src/kanji-grids';
 import { item } from './fixtures';
 
 describe('kanji metadata', () => {
@@ -7,6 +7,18 @@ describe('kanji metadata', () => {
     const one = kanjiMeta().get('一')!;
     expect(one).toMatchObject({ jlpt: 5, grade: 1, strokes: 1 });
     expect(one.freq).toBeGreaterThan(0);
+  });
+  it('gives KANJIDIC2 meanings, for common and rare kanji', () => {
+    expect(kanjiMeta().get('机')!.meaning).toBe('Desk; Table');
+    expect(kanjiMeaning('机')).toBe('Desk; Table');
+    // 鰻 has no JLPT level, grade or frequency rank, so it comes from the rare-kanji list.
+    expect(kanjiMeta().has('鰻')).toBe(false);
+    expect(kanjiMeaning('鰻')).toBe('Eel');
+    expect(kanjiMeaning('a')).toBeNull();
+  });
+  it('formats the tooltip facts line', () => {
+    expect(kanjiFacts(kanjiMeta().get('机')!)).toBe('JLPT N2 · grade 6 · 6 strokes · newspaper rank #1671');
+    expect(kanjiFacts({ char: 'x', jlpt: 0, grade: 9, strokes: 0, freq: 0, meaning: '' })).toBe('Jinmeiyo');
   });
   it('has the usual JLPT and Joyo group sizes', () => {
     const jlpt = groupsFor('jlpt');

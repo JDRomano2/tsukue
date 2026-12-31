@@ -7,7 +7,6 @@ import {
   answerTotals,
   accuracyByType,
   accuracyHistogram,
-  buildItems,
   freqAnalysis,
   hourMatrix,
   leechScore,
@@ -31,13 +30,13 @@ import {
   type GroupAcc,
 } from './progress';
 import { snapshotDeltas } from './snapshots';
+import { kanjiFacts, kanjiMeaning, kanjiMeta } from './kanji-grids';
 import { renderLeeches } from './leech-view';
 import { FREQ_CORPORA } from './freq-data';
 import { DAYS, accTip, countColumns, esc, hideTip, itemTip, num, pctS, percentColumns, seg, showTipAt, showTipFor, statTile } from './ui-common';
-import type { WkData } from './types';
 import type { ViewCtx } from './context';
 
-export let viewCtx: ViewCtx | null = null;
+let viewCtx: ViewCtx | null = null;
 
 type ColorBy = 'stage' | 'accuracy' | 'leech' | 'next';
 interface ProgressUi {
@@ -578,10 +577,17 @@ function drawCurve(f: FreqAnalysis) {
 
 function freqTip(r: FreqAnalysis['ranks'][number]): string {
   const it = r.item;
-  return `<div class="tip-head"><span class="tip-char" lang="ja">${esc(r.char)}</span>
-    <div><b>${esc(it?.meaning ?? 'Not on WaniKani')}</b><div class="tip-sub" lang="ja">${esc(it?.reading ?? '')}</div></div></div>
+  const meta = kanjiMeta().get(r.char);
+  const dict = it ? null : kanjiMeaning(r.char);
+  const head = it
+    ? `<b>${esc(it.meaning)}</b><div class="tip-sub" lang="ja">${esc(it.reading)}</div>`
+    : dict
+      ? `<b>${esc(dict.replaceAll('; ', ', '))}</b><div class="tip-sub">Dictionary meaning (KANJIDIC2)</div>`
+      : '<b>Not on WaniKani</b>';
+  return `<div class="tip-head"><span class="tip-char" lang="ja">${esc(r.char)}</span><div>${head}</div></div>
     <div class="tip-row">Rank #${num(r.rank)} · ${pctS(r.share, 3)} of kanji in ${esc(freq?.corpus.label ?? '')}</div>
-    <div class="tip-row">${it ? `Level ${it.level} · ${STAGE_LABELS[stageIndex(it.stage)]}` : 'Not taught on WaniKani'}</div>`;
+    <div class="tip-row">${it ? `Level ${it.level} · ${STAGE_LABELS[stageIndex(it.stage)]}` : 'Not taught on WaniKani'}</div>
+    ${meta && kanjiFacts(meta) ? `<div class="tip-sub">${kanjiFacts(meta)}</div>` : ''}`;
 }
 
 // ---------- tooltip ----------
@@ -640,14 +646,11 @@ function wire() {
   });
 }
 
-/** Build (or rebuild) the Progress tab from loaded WaniKani data. */
-export function renderProgress(el: HTMLElement, data: WkData, knownFromStage: number, c?: ViewCtx) {
-  viewCtx = c ?? null;
+/** Build (or rebuild) the Progress tab from loaded WaniKani data. Shares the app's item list rather than building its own. */
+export function renderProgress(el: HTMLElement, c: ViewCtx) {
+  viewCtx = c;
   root = el;
-  items = buildItems(data);
-  itemById = new Map(items.map((i) => [i.id, i]));
-  userLevel = data.user.level;
-  knownStage = knownFromStage;
+  ({ items, itemById, userLevel, knownStage } = c);
   wire();
   renderHeatmap();
   renderAnalytics();

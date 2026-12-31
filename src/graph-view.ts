@@ -3,7 +3,7 @@
 // similar kanji and the Keisei phonetic family.
 import type { ViewCtx } from './context';
 import { KEISEI_TYPE, phoneticFamily, readingGroups, toHiragana } from './graph';
-import { kanjiMeta } from './kanji-grids';
+import { kanjiFacts, kanjiMeta } from './kanji-grids';
 import { STAGE_LABELS, stageIndex, type Item } from './progress';
 import { esc, itemFace, num } from './ui-common';
 
@@ -221,7 +221,7 @@ function draw() {
       <div class="hint">${{ radical: 'Radical', kanji: 'Kanji', vocabulary: 'Vocabulary', kana_vocabulary: 'Kana vocabulary' }[it.type]} · level ${it.level} · ${STAGE_LABELS[stageIndex(it.stage)]}</div>
       ${it.kind === 'kanji' ? `<div lang="ja">on: ${esc(it.onyomi.join('、') || '–')} · kun: ${esc(it.kunyomi.join('、') || '–')}</div>` : it.readings.length ? `<div lang="ja">${esc(it.readings.join('、'))}</div>` : ''}
       ${it.partsOfSpeech.length ? `<div class="hint">${esc(it.partsOfSpeech.join(', '))}</div>` : ''}
-      ${meta ? `<div class="hint">${meta.jlpt ? `JLPT N${meta.jlpt} · ` : ''}${meta.grade ? `${meta.grade <= 6 ? `grade ${meta.grade}` : meta.grade === 8 ? 'secondary Joyo' : 'Jinmeiyo'} · ` : ''}${meta.strokes} strokes${meta.freq ? ` · newspaper rank #${meta.freq}` : ''}</div>` : ''}
+      ${meta && kanjiFacts(meta) ? `<div class="hint">${kanjiFacts(meta)}</div>` : ''}
       ${fam ? `<div class="hint">${esc(KEISEI_TYPE[fam.type] ?? fam.type)}${fam.semantic ? ` · meaning part ${esc(fam.semantic)}` : ''}${fam.role === 'phonetic' ? ` · sound part ${esc(fam.mark)}` : ''}</div>` : ''}
     </div></div>`;
 
