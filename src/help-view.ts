@@ -21,6 +21,7 @@ export interface HelpHooks {
 }
 
 const REPO = 'https://github.com/JDRomano2/tsukue';
+const TIP_URL = 'https://buymeacoffee.com/jdromano2';
 const ext = (url: string, label: string) => `<a href="${url}" target="_blank" rel="noopener">${label}</a>`;
 
 /** What each tab answers. Typed by ViewId, so a new tab won't compile until it's described here. */
@@ -115,6 +116,7 @@ const FAQ: [question: string, answer: string][] = [
 const faqHtml = () => FAQ.map(([q, a]) => `<details class="help-q"><summary>${q}</summary>${a}</details>`).join('');
 
 const aboutHtml = () => `<p>Tsukue (机, "desk") is free and open source under the ${ext(`${REPO}/blob/master/LICENSE`, 'GPL v3')}. It's an unofficial project and isn't affiliated with WaniKani or Tofugu.</p>
+  <p>Tsukue is free. If it helps you, you can ${ext(TIP_URL, 'buy me a coffee')}.</p>
   <h3>Found a bug or have an idea?</h3>
   <p>${ext(`${REPO}/issues/new/choose`, 'Open an issue on GitHub')}. Issues are public, so leave your WaniKani token out of the text and screenshots.</p>
   <h3>Data and credits</h3>
