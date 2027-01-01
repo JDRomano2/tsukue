@@ -28,11 +28,14 @@ h3 { font-size: 16px; margin-bottom: 4px; }
 
 /* header band */
 .top { background: var(--band); color: #fff; }
-.top-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 18px; }
+.top-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding-block: 18px; }
 .top h1 { font-size: 34px; letter-spacing: -0.01em; }
 .top .sub { opacity: 0.85; }
 .chip { background: rgb(255 255 255 / 0.18); border-radius: 999px; padding: 6px 12px; font-weight: 600; }
 .top .btn.ghost { color: #fff; border-color: rgb(255 255 255 / 0.6); }
+.gh-badge { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 10px; background: #fff; color: #1f2328; font: 600 15px var(--sans); text-decoration: none; }
+.gh-badge:hover { background: #f1e6ee; }
+.gh-badge:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* controls */
 .btn { font: 600 15px var(--sans); min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1.5px solid var(--known); background: var(--known); color: #fff; cursor: pointer; }
@@ -190,6 +193,9 @@ dialog form { display: grid; gap: 18px; }
   #help-nav .seg { display: flex; }
   #help-nav .seg button { flex: 1 1 auto; padding: 4px 6px; }
   .top h1 { font-size: 28px; }
+  /* beside the title, so the badge doesn't add a row */
+  .top h1 { order: -2; }
+  .gh-badge { order: -1; margin-left: auto; }
   .text-view { font-size: 18px; }
   .curve { height: 130px; }
 }
@@ -200,7 +206,7 @@ dialog form { display: grid; gap: 18px; }
 
 /* ---------- views nav ---------- */
 .views { display: flex; gap: 4px; background: rgb(0 0 0 / 0.18); padding: 4px; border-radius: 999px; }
-.views button { font: 600 15px var(--sans); min-height: 38px; padding: 0 16px; border-radius: 999px; border: 0; background: transparent; color: #fff; cursor: pointer; opacity: 0.85; }
+.views button { font: 600 15px var(--sans); min-height: 38px; padding: 0 13px; border-radius: 999px; border: 0; background: transparent; color: #fff; cursor: pointer; opacity: 0.85; }
 .views button[aria-pressed='true'] { background: #fff; color: var(--band); opacity: 1; }
 .views button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .sub-lead { margin: 0; color: var(--muted); }
