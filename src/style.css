@@ -57,6 +57,12 @@ main { padding-block: 16px 48px; display: grid; gap: 16px; }
 .src-pane { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
 .src-pane.paste { display: grid; justify-items: start; }
 
+/* footer: sticky at 100vh keeps it at the bottom of the window when a tab is short */
+body { min-height: 100vh; }
+.foot { position: sticky; top: 100vh; border-top: 1px solid var(--line); padding-block: 16px; color: var(--muted); font-size: 14px; }
+.foot a { color: inherit; }
+.foot a:hover { color: var(--ink); }
+
 /* what-if */
 .scenario { border-color: var(--whatif); }
 .whatif-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
